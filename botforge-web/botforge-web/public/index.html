@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BotForge — Discord Bot Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #060610;
+      --surface: #0d0d1f;
+      --card: #11112a;
+      --border: #1e1e42;
+      --accent: #5865F2;
+      --accent2: #eb459e;
+      --accent3: #57F287;
+      --text: #e8e8ff;
+      --muted: #7070aa;
+      --mono: 'Space Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.5;
+    }
+
+    /* ── GRID BG ── */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    /* ── GLOW ── */
+    .glow-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .glow-orb.a { width: 600px; height: 600px; background: rgba(88,101,242,0.15); top: -200px; left: -200px; }
+    .glow-orb.b { width: 500px; height: 500px; background: rgba(235,69,158,0.1); bottom: 0; right: -200px; }
+    .glow-orb.c { width: 400px; height: 400px; background: rgba(87,242,135,0.07); top: 50%; left: 50%; transform: translate(-50%,-50%); }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 40px;
+      height: 64px;
+      background: rgba(6,6,16,0.8);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: var(--mono);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-logo span {
+      display: inline-block;
+      width: 28px; height: 28px;
+      background: var(--accent);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem;
+    }
+
+    .nav-links { display: flex; gap: 32px; align-items: center; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-cta {
+      background: var(--accent);
+      color: #fff !important;
+      padding: 8px 18px;
+      border-radius: 6px;
+      transition: background 0.2s, transform 0.15s !important;
+    }
+    .nav-cta:hover { background: #4752c4 !important; transform: translateY(-1px); }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 100px 24px 60px;
+      z-index: 1;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(88,101,242,0.12);
+      border: 1px solid rgba(88,101,242,0.3);
+      color: #a5abff;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 6px 14px;
+      border-radius: 100px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--accent3);
+      border-radius: 50%;
+      animation: pulse 2s ease infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .hero h1 {
+      font-size: clamp(3rem, 8vw, 6.5rem);
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -0.03em;
+      margin-bottom: 24px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    .hero h1 .line2 {
+      display: block;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--muted);
+      max-width: 560px;
+      line-height: 1.7;
+      margin-bottom: 44px;
+      animation: fadeUp 0.6s 0.2s ease both;
+      font-weight: 400;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 0.15s, box-shadow 0.2s;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 40px rgba(88,101,242,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 60px rgba(88,101,242,0.5); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--card); transform: translateY(-2px); }
+
+    .hero-preview {
+      margin-top: 72px;
+      position: relative;
+      width: 100%;
+      max-width: 860px;
+      animation: fadeUp 0.6s 0.4s ease both;
+    }
+
+    .terminal-window {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.03);
+    }
+
+    .terminal-bar {
+      background: var(--surface);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot.r { background: #ff5f57; }
+    .dot.y { background: #febc2e; }
+    .dot.g { background: #28c840; }
+
+    .terminal-title {
+      flex: 1;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .terminal-body {
+      padding: 24px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.8;
+      text-align: left;
+    }
+
+    .t-line { display: flex; gap: 12px; }
+    .t-prompt { color: var(--accent3); }
+    .t-cmd { color: var(--text); }
+    .t-out { color: var(--muted); padding-left: 0; }
+    .t-success { color: var(--accent3); }
+    .t-accent { color: var(--accent); }
+    .t-pink { color: var(--accent2); }
+
+    .cursor {
+      display: inline-block;
+      width: 8px; height: 14px;
+      background: var(--accent3);
+      animation: blink 1s step-end infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SECTION ── */
+    section { position: relative; z-index: 1; }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      max-width: 540px;
+    }
+
+    /* ── TEMPLATES ── */
+    #templates {
+      padding: 120px 24px;
+    }
+
+    .templates-header {
+      text-align: center;
+      margin-bottom: 64px;
+    }
+
+    .templates-header .section-sub { margin: 0 auto; }
+
+    .templates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .template-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .template-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 60%, rgba(88,101,242,0.05));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .template-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 48px rgba(88,101,242,0.15);
+    }
+
+    .template-card:hover::before { opacity: 1; }
+
+    .template-icon {
+      font-size: 2rem;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .template-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .template-desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .template-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .field-tag {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      background: rgba(88,101,242,0.1);
+      border: 1px solid rgba(88,101,242,0.2);
+      color: #a5abff;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    /* ── HOW IT WORKS ── */
+    #how {
+      padding: 120px 24px;
+      background: linear-gradient(180deg, transparent, rgba(88,101,242,0.04), transparent);
+    }
+
+    .how-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .step {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 40px; height: 40px;
+      background: rgba(88,101,242,0.12);
+      border: 1px solid rgba(88,101,242,0.3);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .step-content h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .step-content p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+    .discord-preview {
+      background: #36393f;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 32px 64px rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .discord-bar {
+      background: #2f3136;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #dcddde;
+      border-bottom: 1px solid rgba(0,0,0,0.3);
+    }
+
+    .discord-bar span { color: #72767d; font-weight: 400; margin-left: auto; font-size: 0.72rem; }
+
+    .discord-msg {
+      padding: 16px;
+      display: flex;
+      gap: 12px;
+    }
+
+    .discord-avatar {
+      width: 40px; height: 40px;
+      background: var(--accent);
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .discord-content { flex: 1; }
+    .discord-username {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bot-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.6rem;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .discord-embed {
+      background: #2f3136;
+      border-left: 4px solid var(--accent);
+      border-radius: 4px;
+      padding: 12px;
+      margin-top: 8px;
+      font-size: 0.82rem;
+    }
+
+    .embed-title { font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .embed-desc { color: #dcddde; line-height: 1.5; font-size: 0.8rem; }
+    .embed-field { margin-top: 8px; }
+    .embed-field-name { font-size: 0.72rem; font-weight: 700; color: #fff; }
+    .embed-field-val { font-size: 0.75rem; color: #b9bbbe; }
+
+    .discord-select {
+      margin: 12px 16px;
+      background: #202225;
+      border: 1px solid #040405;
+      border-radius: 4px;
+      padding: 10px 14px;
+      color: #72767d;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* ── FEATURES ── */
+    #features {
+      padding: 120px 24px;
+    }
+
+    .features-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .features-header {
+      text-align: center;
+      margin-bottom: 64px;
+    }
+    .features-header .section-sub { margin: 0 auto; }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+    }
+
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(88,101,242,0.4);
+      transform: translateY(-2px);
+    }
+
+    .feature-icon {
+      width: 48px; height: 48px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+      margin-bottom: 16px;
+    }
+
+    .feature-icon.blue  { background: rgba(88,101,242,0.12); }
+    .feature-icon.pink  { background: rgba(235,69,158,0.12); }
+    .feature-icon.green { background: rgba(87,242,135,0.12); }
+    .feature-icon.gold  { background: rgba(250,166,26,0.12); }
+
+    .feature-card h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; }
+    .feature-card p  { font-size: 0.83rem; color: var(--muted); line-height: 1.6; }
+
+    /* ── CTA ── */
+    #cta {
+      padding: 120px 24px;
+      text-align: center;
+      position: relative;
+    }
+
+    #cta::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(88,101,242,0.1) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .cta-inner { max-width: 600px; margin: 0 auto; position: relative; z-index: 1; }
+    #cta h2 { font-size: clamp(2.2rem, 5vw, 3.5rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 20px; }
+    #cta p { color: var(--muted); font-size: 1.05rem; line-height: 1.7; margin-bottom: 40px; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 1;
+    }
+
+    .footer-logo {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .footer-copy {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px;
+      max-width: 520px;
+      width: 100%;
+      transform: scale(0.95) translateY(20px);
+      transition: transform 0.25s ease;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+    }
+
+    .modal-overlay.open .modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+
+    .modal-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.4rem;
+      line-height: 1;
+      padding: 4px;
+      transition: color 0.15s;
+    }
+
+    .modal-close:hover { color: var(--text); }
+
+    .modal p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    .field-group { margin-bottom: 20px; }
+
+    .field-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .field-group input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field-group input:focus { border-color: var(--accent); }
+    .field-group input::placeholder { color: var(--muted); }
+
+    .field-hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 5px;
+      font-family: var(--mono);
+    }
+
+    .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px; }
+
+    .btn-sm {
+      padding: 10px 20px;
+      font-size: 0.85rem;
+      border-radius: 6px;
+    }
+
+    .download-success {
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .download-success .check {
+      font-size: 3rem;
+      margin-bottom: 16px;
+    }
+
+    .download-success h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .download-success p {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .step-indicator {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .step-dot {
+      height: 3px;
+      flex: 1;
+      border-radius: 2px;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+
+    .step-dot.active { background: var(--accent); }
+    .step-dot.done   { background: var(--accent3); }
+
+    @media (max-width: 768px) {
+      nav { padding: 0 20px; }
+      .nav-links { display: none; }
+      .how-inner { grid-template-columns: 1fr; gap: 48px; }
+      footer { flex-direction: column; gap: 12px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="glow-orb a"></div>
+<div class="glow-orb b"></div>
+<div class="glow-orb c"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <span>🤖</span>
+    BotForge
+  </a>
+  <div class="nav-links">
+    <a href="#templates">Templates</a>
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="#templates" class="nav-cta">Get Started →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">✦ Discord Bot Generator — No coding required</div>
+  <h1>
+    Build Discord Bots
+    <span class="line2">in 60 Seconds</span>
+  </h1>
+  <p>
+    Pick a template, answer a few questions, and receive production-ready
+    Discord bot code — zipped and delivered straight to your DMs.
+  </p>
+  <div class="hero-actions">
+    <a href="#templates" class="btn btn-primary">
+      🚀 Browse Templates
+    </a>
+    <a href="#how" class="btn btn-ghost">
+      See how it works
+    </a>
+  </div>
+
+  <div class="hero-preview">
+    <div class="terminal-window">
+      <div class="terminal-bar">
+        <div class="dot r"></div>
+        <div class="dot y"></div>
+        <div class="dot g"></div>
+        <div class="terminal-title">BotForge Output</div>
+      </div>
+      <div class="terminal-body">
+        <div class="t-line"><span class="t-prompt">$</span><span class="t-cmd">!makebot</span></div>
+        <div class="t-line"><span class="t-out">🤖 BotForge — Select a template below...</span></div>
+        <br>
+        <div class="t-line"><span class="t-prompt">›</span><span class="t-accent">  Selected: 🛡️ Moderation Bot</span></div>
+        <div class="t-line"><span class="t-out">⚙️  Configuring... 3 fields required</span></div>
+        <br>
+        <div class="t-line"><span class="t-prompt">?</span><span class="t-cmd"> TOKEN »</span><span class="t-accent"> ••••••••••••••••</span></div>
+        <div class="t-line"><span class="t-prompt">?</span><span class="t-cmd"> PREFIX »</span><span class="t-accent"> !</span></div>
+        <div class="t-line"><span class="t-prompt">?</span><span class="t-cmd"> LOG_CHANNEL_ID »</span><span class="t-accent"> 123456789</span></div>
+        <br>
+        <div class="t-line"><span class="t-success">✅  Bot generated &amp; zipped</span></div>
+        <div class="t-line"><span class="t-success">📬  Sent to your DMs — moderation-bot.zip</span></div>
+        <div class="t-line"><span class="t-out"></span><span class="cursor"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TEMPLATES -->
+<section id="templates">
+  <div class="templates-header">
+    <div class="section-label">Templates</div>
+    <h2 class="section-title">Pick your bot type</h2>
+    <p class="section-sub">Every template generates a fully working bot with professional code, ready to deploy in minutes.</p>
+  </div>
+
+  <div class="templates-grid" id="templatesGrid">
+    <!-- Injected by JS -->
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="how-inner">
+    <div>
+      <div class="section-label">Process</div>
+      <h2 class="section-title">From idea to bot in three steps</h2>
+      <p class="section-sub" style="margin-bottom: 48px;">No coding knowledge required. Just pick, configure, and deploy.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-content">
+            <h3>Choose a template</h3>
+            <p>Pick from 7 professionally built bot templates — moderation, economy, leveling, and more.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-content">
+            <h3>Configure with !makebot</h3>
+            <p>Run <code style="font-family:var(--mono);color:var(--accent);font-size:0.85em">!makebot</code> in your Discord server. BotForge asks the right questions.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-content">
+            <h3>Receive & deploy</h3>
+            <p>Get a complete zip in your DMs — <code style="font-family:var(--mono);color:var(--accent);font-size:0.85em">npm install</code> and you're live.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="discord-preview">
+      <div class="discord-bar">
+        # bot-maker
+        <span>BotForge Server</span>
+      </div>
+      <div class="discord-msg">
+        <div class="discord-avatar">🤖</div>
+        <div class="discord-content">
+          <div class="discord-username">
+            BotForge <span class="bot-badge">BOT</span>
+          </div>
+          <div class="discord-embed">
+            <div class="embed-title">🤖 BotForge — Bot Maker</div>
+            <div class="embed-desc">Select a template below and I will generate the full bot code and send it to your DMs.</div>
+            <div class="embed-field">
+              <div class="embed-field-name">🛡️ Moderation Bot</div>
+              <div class="embed-field-val">Full moderation suite — ban, kick, mute, warn, purge, logs</div>
+            </div>
+            <div class="embed-field">
+              <div class="embed-field-name">⭐ Leveling & XP Bot</div>
+              <div class="embed-field-val">XP system, levels, leaderboard, level-up announcements</div>
+            </div>
+          </div>
+          <div class="discord-select">
+            Choose a bot template...
+            <span>▾</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="features-inner">
+    <div class="features-header">
+      <div class="section-label">Why BotForge</div>
+      <h2 class="section-title">Everything included</h2>
+      <p class="section-sub">Every generated bot comes with production-ready code and best practices baked in.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon blue">🛡️</div>
+        <h3>Anti-Nuke Protection</h3>
+        <p>Built-in rate limiting detects mass bans, channel nukes, and role deletions. Auto-lockdown + executor punishment.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon green">📦</div>
+        <h3>Zipped & Ready</h3>
+        <p>Receive <code style="font-family:var(--mono);font-size:0.85em">index.js</code>, <code style="font-family:var(--mono);font-size:0.85em">.env</code>, <code style="font-family:var(--mono);font-size:0.85em">package.json</code>, and <code style="font-family:var(--mono);font-size:0.85em">README.md</code> — just unzip and run.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon pink">✨</div>
+        <h3>Beautiful Embeds</h3>
+        <p>Every response uses rich Discord embeds with color coding, thumbnails, fields, and consistent branding.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon gold">⚡</div>
+        <h3>DM Delivery</h3>
+        <p>Your bot token never touches any server. Code is generated and zipped, then sent privately to your Discord DMs.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon blue">🔇</div>
+        <h3>Mod Suite Built-in</h3>
+        <p>Ban, kick, mute, warn, purge, lock, snipe, AFK, panic mode — the base bot handles it all out of the box.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon green">🎫</div>
+        <h3>7 Templates</h3>
+        <p>Moderation, Leveling, Tickets, Welcome, Economy, Role Menu, and Advanced Mod with slash commands.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-inner">
+    <div class="section-label" style="text-align:center">Get Started</div>
+    <h2>Ready to build your bot?</h2>
+    <p>Jump into your Discord server, run <strong style="color:var(--text);font-family:var(--mono)">!makebot</strong>, and your custom Discord bot will be in your DMs within minutes.</p>
+    <a href="#templates" class="btn btn-primary" style="font-size:1rem;padding:16px 36px">
+      🚀 Browse Templates
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">🤖 BotForge</div>
+  <div class="footer-copy">© 2026 BotForge — Discord Bot Generator</div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+  const TEMPLATES = [
+    {
+      id: 'moderation',
+      icon: '🛡️',
+      name: 'Moderation Bot',
+      desc: 'Full moderation suite — ban, kick, mute, warn, purge, logs',
+      fields: [
+        { key: 'TOKEN',          label: 'Bot Token',          hint: 'From discord.com/developers/applications',  placeholder: 'MTUwNz...' },
+        { key: 'PREFIX',         label: 'Command Prefix',     hint: 'e.g. ! or ? or .',                          placeholder: '!'         },
+        { key: 'LOG_CHANNEL_ID', label: 'Log Channel ID',     hint: 'Right-click channel → Copy ID',             placeholder: '1234...'   },
+      ],
+    },
+    {
+      id: 'leveling',
+      icon: '⭐',
+      name: 'Leveling & XP Bot',
+      desc: 'XP system, levels, leaderboard, level-up announcements',
+      fields: [
+        { key: 'TOKEN',              label: 'Bot Token',          hint: 'From discord.com/developers/applications', placeholder: 'MTUwNz...' },
+        { key: 'PREFIX',             label: 'Command Prefix',     hint: 'e.g. ! or ? or .',                         placeholder: '!'         },
+        { key: 'LEVELUP_CHANNEL_ID', label: 'Level-Up Channel',   hint: 'Channel for level-up announcements',       placeholder: '1234...'   },
+      ],
+    },
+    {
+      id: 'tickets',
+      icon: '🎫',
+      name: 'Ticket System Bot',
+      desc: 'Button-based tickets, transcripts, staff roles, close/reopen',
+      fields: [
+        { key: 'TOKEN',              label: 'Bot Token',         hint: 'From discord.com/developers/applications', placeholder: 'MTUwNz...' },
+        { key: 'STAFF_ROLE_ID',      label: 'Staff Role ID',     hint: 'Role that can see/manage tickets',          placeholder: '1234...'   },
+        { key: 'TICKET_CATEGORY_ID', label: 'Ticket Category ID',hint: 'Category where ticket channels are made',   placeholder: '1234...'   },
+        { key: 'LOG_CHANNEL_ID',     label: 'Log Channel ID',    hint: 'Right-click channel → Copy ID',             placeholder: '1234...'   },
+      ],
+    },
+    {
+      id: 'welcome',
+      icon: '👋',
+      name: 'Welcome Bot',
+      desc: 'Welcome/goodbye messages, auto-role on join, member count',
+      fields: [
+        { key: 'TOKEN',              label: 'Bot Token',          hint: 'From discord.com/developers/applications', placeholder: 'MTUwNz...' },
+        { key: 'WELCOME_CHANNEL_ID', label: 'Welcome Channel ID', hint: 'Where welcome messages are sent',           placeholder: '1234...'   },
+        { key: 'GOODBYE_CHANNEL_ID', label: 'Goodbye Channel ID', hint: 'Where goodbye messages are sent',           placeholder: '1234...'   },
+        { key: 'AUTO_ROLE_ID',       label: 'Auto Role ID',        hint: 'Role auto-assigned on join (optional)',     placeholder: '1234...'   },
+      ],
+    },
+    {
+      id: 'economy',
+      icon: '💰',
+      name: 'Economy Bot',
+      desc: 'Virtual currency, balance, daily, work, pay, leaderboard',
+      fields: [
+        { key: 'TOKEN',         label: 'Bot Token',      hint: 'From discord.com/developers/applications', placeholder: 'MTUwNz...' },
+        { key: 'PREFIX',        label: 'Command Prefix', hint: 'e.g. ! or ? or .',                         placeholder: '!'         },
+        { key: 'CURRENCY_NAME', label: 'Currency Name',  hint: 'Name of your virtual currency',             placeholder: 'Coins'     },
+        { key: 'CURRENCY_EMOJI',label: 'Currency Emoji', hint: 'Emoji displayed next to balances',          placeholder: '💰'        },
+      ],
+    },
+    {
+      id: 'rolemenu',
+      icon: '🎭',
+      name: 'Role Menu Bot',
+      desc: 'Button-based self-assignable role menus via embeds',
+      fields: [
+        { key: 'TOKEN',       label: 'Bot Token',        hint: 'From discord.com/developers/applications', placeholder: 'MTUwNz...'  },
+        { key: 'ROLE_1_ID',   label: 'Role 1 — ID',      hint: 'ID of the first role',                      placeholder: '1234...'    },
+        { key: 'ROLE_1_LABEL',label: 'Role 1 — Label',   hint: 'Button label for first role',               placeholder: '🎮 Gamer'  },
+        { key: 'ROLE_2_ID',   label: 'Role 2 — ID',      hint: 'ID of the second role',                     placeholder: '1234...'    },
+        { key: 'ROLE_2_LABEL',label: 'Role 2 — Label',   hint: 'Button label for second role',              placeholder: '🎨 Artist' },
+        { key: 'ROLE_3_ID',   label: 'Role 3 — ID',      hint: 'ID of the third role',                      placeholder: '1234...'    },
+        { key: 'ROLE_3_LABEL',label: 'Role 3 — Label',   hint: 'Button label for third role',               placeholder: '🎵 Music'  },
+      ],
+    },
+    {
+      id: 'advancedmod',
+      icon: '👑',
+      name: 'Advanced Moderation Bot',
+      desc: 'Full moderation, anti-nuke, slash commands, polls, AFK, infraction system',
+      fields: [
+        { key: 'TOKEN',         label: 'Bot Token',        hint: 'From discord.com/developers/applications', placeholder: 'MTUwNz...' },
+        { key: 'PREFIX',        label: 'Command Prefix',   hint: 'e.g. ! or ? or .',                         placeholder: '!'         },
+        { key: 'GUILD_ID',      label: 'Server / Guild ID',hint: 'Right-click your server → Copy ID',         placeholder: '1234...'   },
+        { key: 'OWNER_ID',      label: 'Your User ID',     hint: 'Right-click your name → Copy ID',           placeholder: '1234...'   },
+        { key: 'LOG_CHANNEL_ID',label: 'Log Channel ID',   hint: 'Right-click channel → Copy ID',             placeholder: '1234...'   },
+        { key: 'ADMIN_ROLE_ID', label: 'Admin Role ID',    hint: 'ID of your admin role',                     placeholder: '1234...'   },
+        { key: 'MOD_ROLE_ID',   label: 'Mod Role ID',      hint: 'ID of your moderator role',                 placeholder: '1234...'   },
+        { key: 'TMOD_ROLE_ID',  label: 'Trial Mod Role ID',hint: 'ID of your trial mod role',                 placeholder: '1234...'   },
+      ],
+    },
+  ];
+
+  // ── Render template cards
+  const grid = document.getElementById('templatesGrid');
+  TEMPLATES.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'template-card';
+    el.innerHTML = `
+      <span class="template-icon">${t.icon}</span>
+      <div class="template-name">${t.name}</div>
+      <div class="template-desc">${t.desc}</div>
+      <div class="template-fields">
+        ${t.fields.map(f => `<span class="field-tag">${f.key}</span>`).join('')}
+      </div>
+    `;
+    el.addEventListener('click', () => openModal(t));
+    grid.appendChild(el);
+  });
+
+  // ── Modal
+  const overlay = document.getElementById('modalOverlay');
+  let currentTemplate = null;
+  let currentStep = 0;
+  let collectedValues = {};
+
+  function openModal(template) {
+    currentTemplate = template;
+    currentStep = 0;
+    collectedValues = {};
+    renderModalStep();
+    overlay.classList.add('open');
+  }
+
+  function closeModal() {
+    overlay.classList.remove('open');
+    currentTemplate = null;
+  }
+
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+
+  function renderModalStep() {
+    const t = currentTemplate;
+    const content = document.getElementById('modalContent');
+    const totalSteps = t.fields.length;
+    const field = t.fields[currentStep];
+
+    const dots = t.fields.map((_, i) => {
+      if (i < currentStep) return `<div class="step-dot done"></div>`;
+      if (i === currentStep) return `<div class="step-dot active"></div>`;
+      return `<div class="step-dot"></div>`;
+    }).join('');
+
+    content.innerHTML = `
+      <div class="modal-header">
+        <div>
+          <div style="font-size:0.75rem;font-family:var(--mono);color:var(--muted);margin-bottom:6px">${t.icon} ${t.name}</div>
+          <div class="modal-title">Configure Your Bot</div>
+        </div>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="step-indicator">${dots}</div>
+      <p>Field <strong style="color:var(--text)">${currentStep + 1} of ${totalSteps}</strong> — fill in your value below.</p>
+      <div class="field-group">
+        <label>${field.label}</label>
+        <input type="${field.key === 'TOKEN' ? 'password' : 'text'}"
+               id="fieldInput"
+               placeholder="${field.placeholder}"
+               value="${collectedValues[field.key] || ''}"
+               autocomplete="off" />
+        <div class="field-hint">${field.hint}</div>
+      </div>
+      <div class="modal-actions">
+        ${currentStep > 0 ? `<button class="btn btn-ghost btn-sm" onclick="prevStep()">← Back</button>` : ''}
+        <button class="btn btn-primary btn-sm" onclick="nextStep()">
+          ${currentStep < totalSteps - 1 ? 'Next →' : '✨ Generate Config'}
+        </button>
+      </div>
+    `;
+
+    setTimeout(() => {
+      const inp = document.getElementById('fieldInput');
+      if (inp) {
+        inp.focus();
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') nextStep(); });
+      }
+    }, 50);
+  }
+
+  function nextStep() {
+    const input = document.getElementById('fieldInput');
+    const value = input?.value?.trim();
+    if (!value) {
+      input.style.borderColor = '#ef4444';
+      input.placeholder = 'This field is required!';
+      setTimeout(() => { input.style.borderColor = ''; }, 1000);
+      return;
+    }
+    collectedValues[currentTemplate.fields[currentStep].key] = value;
+    if (currentStep < currentTemplate.fields.length - 1) {
+      currentStep++;
+      renderModalStep();
+    } else {
+      renderSummary();
+    }
+  }
+
+  function prevStep() {
+    if (currentStep > 0) { currentStep--; renderModalStep(); }
+  }
+
+  function renderSummary() {
+    const t = currentTemplate;
+    const content = document.getElementById('modalContent');
+
+    const rows = Object.entries(collectedValues).map(([k, v]) => `
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.82rem;">
+        <span style="font-family:var(--mono);color:var(--muted)">${k}</span>
+        <span style="font-family:var(--mono);color:var(--accent)">${k === 'TOKEN' ? '••••••••' : v}</span>
+      </div>
+    `).join('');
+
+    content.innerHTML = `
+      <div class="modal-header">
+        <div>
+          <div style="font-size:0.75rem;font-family:var(--mono);color:var(--muted);margin-bottom:6px">${t.icon} ${t.name}</div>
+          <div class="modal-title">Review Config</div>
+        </div>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <p>Your configuration is ready. Run <strong style="color:var(--text);font-family:var(--mono)">!makebot</strong> in your Discord server and enter these values when prompted.</p>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:24px">
+        ${rows}
+      </div>
+      <div style="background:rgba(87,242,135,0.06);border:1px solid rgba(87,242,135,0.2);border-radius:8px;padding:16px;margin-bottom:24px;font-size:0.82rem;color:var(--accent3)">
+        ⚠️ Never share your bot TOKEN with anyone. Keep it secret.
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost btn-sm" onclick="currentStep=${t.fields.length-1};renderModalStep()">← Edit</button>
+        <button class="btn btn-primary btn-sm" onclick="copyConfig()">📋 Copy Config</button>
+      </div>
+    `;
+  }
+
+  function copyConfig() {
+    const lines = Object.entries(collectedValues).map(([k, v]) => `${k}=${v}`).join('\n');
+    navigator.clipboard.writeText(lines).then(() => {
+      const content = document.getElementById('modalContent');
+      content.innerHTML = `
+        <div class="download-success">
+          <div class="check">✅</div>
+          <h3>Config Copied!</h3>
+          <p style="margin-bottom:20px">Your .env values are in your clipboard. Now go to your Discord server and run <strong style="font-family:var(--mono);color:var(--accent)">!makebot</strong> to generate your bot.</p>
+          <button class="btn btn-primary btn-sm" onclick="closeModal()">Got it!</button>
+        </div>
+      `;
+    }).catch(() => alert('Copy failed — please manually copy your values.'));
+  }
+</script>
+</body>
+</html>
